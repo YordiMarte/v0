@@ -13,6 +13,7 @@ from rest_framework.throttling import UserRateThrottle
 from documents.models import Document
 from documents.serializers import DocumentSerializer, DocumentUploadSerializer
 from documents.services import DuplicateDocument, create_document
+from organizations.mixins import OrganizationScopedMixin
 from organizations.models import Membership, Organization
 
 
@@ -25,6 +26,7 @@ class UploadRateThrottle(UserRateThrottle):
 
 
 class DocumentViewSet(
+    OrganizationScopedMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.DestroyModelMixin,

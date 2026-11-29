@@ -6,8 +6,11 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from assistant.errors import AssistantUnavailable
+from documents.models import Document
 from documents.services import create_document
-from ingestion.models import EMBEDDING_DIMENSIONS
+from ingestion.embeddings import model_id
+from ingestion.models import EMBEDDING_DIMENSIONS, Chunk
 from organizations.models import Membership, Organization
 
 
@@ -137,3 +140,62 @@ def _build_pdf(text: str) -> bytes:
 @pytest.fixture
 def make_pdf():
     return _build_pdf
+
+
+@pytest.fixture
+def ready_document(make_document):
+    def _make(organization, uploaded_by=None, name="doc.txt"):
+        document = make_document(organization, uploaded_by, name=name)
+        Document.objects.filter(pk=document.pk).update(status=Document.Status.READY)
+        document.refresh_from_db()
+        return document
+
+    return _make
+
+
+@pytest.fixture
+def make_chunk(db):
+    def _make(document, content="text", x=1.0, y=0.0, model=None):
+        return Chunk.objects.create(
+            document=document,
+            organization_id=document.organization_id,
+            position=document.chunks.count(),
+            content=content,
+            # Never a zero vector: cosine distance is undefined for them.
+            embedding=[x, y] + [0.0] * (EMBEDDING_DIMENSIONS - 2),
+            embedding_model=model or model_id(),
+        )
+
+    return _make
+
+
+@pytest.fixture
+def set_question_vector(monkeypatch):
+    def _set(x, y=0.0):
+        vector = [x, y] + [0.0] * (EMBEDDING_DIMENSIONS - 2)
+        monkeypatch.setattr(
+            "assistant.retrieval.embed_texts", lambda texts: [vector for _ in texts]
+        )
+
+    return _set
+
+
+@pytest.fixture
+def fake_llm(monkeypatch):
+    """Replace the model. Returns the list of prompts it received."""
+    calls: list[list[dict]] = []
+
+    def fake(messages):
+        calls.append(messages)
+        return "The price is 10 [1]."
+
+    monkeypatch.setattr("assistant.llm.generate", fake)
+    return calls
+
+
+@pytest.fixture
+def broken_llm(monkeypatch):
+    def broken(_messages):
+        raise AssistantUnavailable
+
+    monkeypatch.setattr("assistant.llm.generate", broken)

@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "accounts",
     "organizations",
     "documents",
+    "assistant",
     "ingestion",
 ]
 
@@ -82,7 +83,7 @@ REST_FRAMEWORK = {
     # Secure by default: every endpoint requires authentication unless it
     # explicitly opts out.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "upload": "30/hour"},
+    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "upload": "30/hour", "ask": "30/hour"},
 }
 
 SIMPLE_JWT = {
@@ -129,3 +130,18 @@ INGEST_CHUNK_OVERLAP = env.int("INGEST_CHUNK_OVERLAP", default=150)
 INGEST_MAX_CHUNKS = env.int("INGEST_MAX_CHUNKS", default=2000)
 INGEST_BATCH_SIZE = env.int("INGEST_BATCH_SIZE", default=100)
 INGEST_STALE_MINUTES = env.int("INGEST_STALE_MINUTES", default=15)
+
+# --- Assistant (RAG answers) ------------------------------------------------
+# "ollama" talks to a local Ollama server; "openai" calls the OpenAI API.
+LLM_PROVIDER = env("LLM_PROVIDER", default="ollama")
+LLM_MODEL = env("LLM_MODEL", default="llama3.2:3b" if LLM_PROVIDER == "ollama" else "")
+LLM_BASE_URL = env("LLM_BASE_URL", default="http://ollama:11434/v1")
+# A small model on CPU can take a while to answer.
+LLM_TIMEOUT_SECONDS = env.float("LLM_TIMEOUT_SECONDS", default=120.0)
+LLM_MAX_TOKENS = env.int("LLM_MAX_TOKENS", default=300)
+
+RAG_TOP_K = env.int("RAG_TOP_K", default=5)
+# Cosine distance (0 = identical). Passages farther than this are not used.
+# The right value depends on the embedding model: calibrate it with `manage.py ask`.
+RAG_MAX_DISTANCE = env.float("RAG_MAX_DISTANCE", default=0.75)
+RAG_HISTORY_MESSAGES = env.int("RAG_HISTORY_MESSAGES", default=4)

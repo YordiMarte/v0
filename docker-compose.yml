@@ -14,6 +14,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  ollama:
+    image: ollama/ollama
+    environment:
+      # Longer context so passages and history are not silently cut. If your
+      # Ollama version does not know this variable it is simply ignored.
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes:
+      - ollama:/root/.ollama
 
   api:
     build: ./apps/api
@@ -46,3 +54,4 @@ services:
 volumes:
   pgdata:
   models:
+  ollama:

@@ -1,0 +1,7 @@
+Kivoff es un estudio de ingeniería que construye software a medida y herramientas con inteligencia artificial para empresas.
+
+El plan Launch cuesta desde 8,000 dólares, con alcance y precio fijos. Incluye una aplicación web hecha con Next.js, diseño, base de datos, despliegue en Vercel y 30 días de soporte posterior.
+
+El plan Product cuesta desde 20,000 dólares. Añade funciones de IA, APIs con Python, integraciones, panel de administración y 90 días de soporte.
+
+Todo proyecto empieza con una llamada gratuita de 30 minutos para evaluar la idea y estimar el plazo.
