@@ -44,5 +44,6 @@ class Command(BaseCommand):
         if not usable:
             self.stdout.write(f"\nAnswer: {NO_ANSWER}")
             return
-        answer = llm.generate(build_messages(question=question, passages=usable, history=[]))
-        self.stdout.write(f"\nAnswer: {answer}")
+
+        reply = llm.generate(build_messages(question=question, passages=usable, history=[]))
+        self.stdout.write(f"\nAnswer: {reply.content}")

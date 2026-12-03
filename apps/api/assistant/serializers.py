@@ -1,12 +1,43 @@
 from rest_framework import serializers
 
-from assistant.models import Conversation, Message
+from assistant.models import Action, Conversation, Message
+from assistant.tools import REGISTRY
+
+
+class ActionSerializer(serializers.ModelSerializer):
+    # An unconfirmed action past its deadline is reported as expired.
+    status = serializers.CharField(source="effective_status", read_only=True)
+    summary = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Action
+        fields = [
+            "id",
+            "tool",
+            "arguments",
+            "summary",
+            "status",
+            "result",
+            "expires_at",
+            "decided_at",
+        ]
+
+    def get_summary(self, action: Action) -> str:
+        tool = REGISTRY.get(action.tool)
+        if tool is None:
+            return ""
+        try:
+            return tool.describe(action.arguments)
+        except KeyError:
+            return ""
 
 
 class MessageSerializer(serializers.ModelSerializer):
+    action = ActionSerializer(read_only=True)
+
     class Meta:
         model = Message
-        fields = ["id", "role", "content", "sources", "created_at"]
+        fields = ["id", "role", "content", "sources", "action", "created_at"]
         read_only_fields = fields
 
 

@@ -5,9 +5,11 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
+from assistant.actions import ActionNotPending, confirm_action, reject_action
 from assistant.errors import AssistantUnavailable
 from assistant.models import Conversation
 from assistant.serializers import (
+    ActionSerializer,
     AskSerializer,
     ConversationDetailSerializer,
     ConversationSerializer,
@@ -41,7 +43,7 @@ class ConversationViewSet(
             organization=self.organization, created_by=self.request.user
         )
         if self.action == "retrieve":
-            queryset = queryset.prefetch_related("messages")
+            queryset = queryset.prefetch_related("messages__action")
         return queryset
 
     def get_serializer_class(self):
@@ -82,3 +84,45 @@ class MessageCreateView(OrganizationScopedMixin, APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class ActionRateThrottle(UserRateThrottle):
+    scope = "action"
+
+
+class _ActionDecisionView(OrganizationScopedMixin, APIView):
+    throttle_classes = [ActionRateThrottle]
+
+    def decide(self, *, conversation, action_id, user):
+        raise NotImplementedError
+
+    def post(self, request, org_id, pk, action_id):
+        # Organization membership and conversation ownership are re-checked on
+        # every decision, so a user removed from the organization cannot confirm.
+        conversation = get_object_or_404(
+            Conversation.objects.select_related("organization").filter(
+                organization=self.organization, created_by=request.user
+            ),
+            pk=pk,
+        )
+        try:
+            action = self.decide(conversation=conversation, action_id=action_id, user=request.user)
+        except ActionNotPending as exc:
+            return Response(
+                {
+                    "detail": f"This action can no longer be changed: it is {exc.status}.",
+                    "status": exc.status,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(ActionSerializer(action).data)
+
+
+class ConfirmActionView(_ActionDecisionView):
+    def decide(self, *, conversation, action_id, user):
+        return confirm_action(conversation=conversation, action_id=action_id, user=user)
+
+
+class RejectActionView(_ActionDecisionView):
+    def decide(self, *, conversation, action_id, user):
+        return reject_action(conversation=conversation, action_id=action_id)

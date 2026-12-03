@@ -7,6 +7,8 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from assistant.errors import AssistantUnavailable
+from assistant.llm import LLMReply
+from assistant.models import Conversation
 from documents.models import Document
 from documents.services import create_document
 from ingestion.embeddings import model_id
@@ -180,22 +182,44 @@ def set_question_vector(monkeypatch):
     return _set
 
 
+class FakeLLM(list):
+    """Records the prompts it receives (as a list) and returns a configurable reply."""
+
+    def __init__(self):
+        super().__init__()
+        self.reply = LLMReply(content="The price is 10 [1].")
+        self.tools_seen: list = []
+
+    def __call__(self, messages, tools=None):
+        self.append(messages)
+        self.tools_seen.append(tools)
+        return self.reply
+
+
 @pytest.fixture
 def fake_llm(monkeypatch):
-    """Replace the model. Returns the list of prompts it received."""
-    calls: list[list[dict]] = []
-
-    def fake(messages):
-        calls.append(messages)
-        return "The price is 10 [1]."
-
+    fake = FakeLLM()
     monkeypatch.setattr("assistant.llm.generate", fake)
-    return calls
+    return fake
 
 
 @pytest.fixture
 def broken_llm(monkeypatch):
-    def broken(_messages):
+    def broken(_messages, tools=None):
         raise AssistantUnavailable
 
     monkeypatch.setattr("assistant.llm.generate", broken)
+
+
+@pytest.fixture
+def conversation(org_a, alice):
+    return Conversation.objects.create(organization=org_a, created_by=alice)
+
+
+@pytest.fixture
+def knowledge(org_a, alice, ready_document, make_chunk, set_question_vector):
+    document = ready_document(org_a, alice, name="pricing.txt")
+    make_chunk(document, "The Launch plan costs 10 EUR.", x=1.0, y=0.1)
+    make_chunk(document, "Support is included for 30 days.", x=1.0, y=0.4)
+    set_question_vector(1.0)
+    return document

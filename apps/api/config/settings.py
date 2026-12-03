@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "accounts",
     "organizations",
     "documents",
+    "tickets",
     "assistant",
     "ingestion",
 ]
@@ -83,13 +84,24 @@ REST_FRAMEWORK = {
     # Secure by default: every endpoint requires authentication unless it
     # explicitly opts out.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "DEFAULT_THROTTLE_RATES": {"auth": "10/min", "upload": "30/hour", "ask": "30/hour"},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/min",
+        "upload": "30/hour",
+        "ask": "30/hour",
+        "action": "60/hour",
+    },
 }
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "AUTH_HEADER_TYPES": ("Bearer",),
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/min",
+        "upload": "30/hour",
+        "ask": "30/hour",
+        "action": "60/hour",
+    },
 }
 
 MEDIA_ROOT = BASE_DIR / "media"
@@ -145,3 +157,8 @@ RAG_TOP_K = env.int("RAG_TOP_K", default=5)
 # The right value depends on the embedding model: calibrate it with `manage.py ask`.
 RAG_MAX_DISTANCE = env.float("RAG_MAX_DISTANCE", default=0.75)
 RAG_HISTORY_MESSAGES = env.int("RAG_HISTORY_MESSAGES", default=4)
+
+# --- Actions (tool calling) -------------------------------------------------
+ASSISTANT_TOOLS_ENABLED = env.bool("ASSISTANT_TOOLS_ENABLED", default=True)
+# A proposed action that is not confirmed within this time can no longer run.
+ACTION_TTL_MINUTES = env.int("ACTION_TTL_MINUTES", default=15)

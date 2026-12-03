@@ -1,0 +1,18 @@
+[
+  { "question": "¿Cuánto cuesta el plan Launch?", "expected": "pricing.md" },
+  { "question": "How much does the Product plan cost?", "expected": "pricing.md" },
+  { "question": "¿Qué incluye el plan Partnership?", "expected": "pricing.md" },
+  { "question": "¿Cómo empieza un proyecto?", "expected": "process.md" },
+  { "question": "How long are the development sprints?", "expected": "process.md" },
+  { "question": "¿Qué se entrega al finalizar el proyecto?", "expected": "process.md" },
+  { "question": "¿Los datos están cifrados?", "expected": "security.md" },
+  { "question": "How often are backups made and how long are they kept?", "expected": "security.md" },
+  { "question": "¿Qué roles de acceso existen?", "expected": "security.md" },
+  { "question": "¿En qué horario atienden el soporte?", "expected": "support.md" },
+  { "question": "How fast do you respond to a support request?", "expected": "support.md" },
+  { "question": "¿Los cambios de funcionalidad están incluidos en el soporte?", "expected": "support.md" },
+  { "question": "¿Cuál es la capital de Francia?", "expected": null },
+  { "question": "Give me a recipe for chocolate cake", "expected": null },
+  { "question": "¿Quién ganó el mundial de fútbol de 2018?", "expected": null },
+  { "question": "How do I configure a VPN on Windows?", "expected": null }
+]

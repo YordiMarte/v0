@@ -1,5 +1,6 @@
 import pytest
 
+from assistant.llm import LLMReply
 from assistant.models import Conversation, Message
 from ingestion.errors import IngestionError
 from organizations.models import Membership
@@ -19,25 +20,8 @@ def ask_url(org, conversation) -> str:
     return f"{conversation_url(org, conversation)}messages/"
 
 
-@pytest.fixture
-def conversation(org_a, alice):
-    return Conversation.objects.create(organization=org_a, created_by=alice)
-
-
-@pytest.fixture
-def knowledge(org_a, alice, ready_document, make_chunk, set_question_vector):
-    document = ready_document(org_a, alice, name="pricing.txt")
-    make_chunk(document, "The Launch plan costs 10 EUR.", x=1.0, y=0.1)
-    make_chunk(document, "Support is included for 30 days.", x=1.0, y=0.4)
-    set_question_vector(1.0)
-    return document
-
-
 def ask(client, org, conversation, question="How much is it?"):
     return client.post(ask_url(org, conversation), {"question": question}, format="json")
-
-
-# --- Conversations -----------------------------------------------------------
 
 
 def test_create_conversation_belongs_to_the_user_and_organization(auth_client, alice, org_a):
@@ -99,9 +83,6 @@ def test_message_string_representation(conversation):
     assert str(message) == f"User message in conversation {conversation.id}"
 
 
-# --- Asking ------------------------------------------------------------------
-
-
 def test_answer_comes_with_sources_and_both_messages_are_saved(
     auth_client, alice, org_a, conversation, knowledge, fake_llm
 ):
@@ -118,18 +99,19 @@ def test_answer_comes_with_sources_and_both_messages_are_saved(
 
 
 def test_only_existing_citations_are_marked_as_cited(
-    auth_client, alice, org_a, conversation, knowledge, monkeypatch
+    auth_client, alice, org_a, conversation, knowledge, fake_llm
 ):
-    monkeypatch.setattr("assistant.llm.generate", lambda _m: "Costs 10 [1], see also [9].")
+    fake_llm.reply = LLMReply(content="Costs 10 [1], see also [9].")
 
     sources = ask(auth_client(alice), org_a, conversation).json()["assistant_message"]["sources"]
 
     assert [(s["ref"], s["cited"]) for s in sources] == [(1, True), (2, False)]
 
 
-def test_without_relevant_passages_the_model_is_not_called(
-    auth_client, alice, org_a, conversation, fake_llm, set_question_vector
+def test_without_passages_and_without_tools_the_model_is_not_called(
+    auth_client, alice, org_a, conversation, fake_llm, set_question_vector, settings
 ):
+    settings.ASSISTANT_TOOLS_ENABLED = False
     set_question_vector(1.0)  # no chunks exist
 
     body = ask(auth_client(alice), org_a, conversation).json()
@@ -137,6 +119,18 @@ def test_without_relevant_passages_the_model_is_not_called(
     assert fake_llm == []
     assert "No encontré" in body["assistant_message"]["content"]
     assert body["assistant_message"]["sources"] == []
+
+
+def test_without_passages_the_model_text_is_discarded(
+    auth_client, alice, org_a, conversation, fake_llm, set_question_vector
+):
+    set_question_vector(1.0)
+    fake_llm.reply = LLMReply(content="The capital of France is Paris.")
+
+    body = ask(auth_client(alice), org_a, conversation).json()
+
+    assert "Paris" not in body["assistant_message"]["content"]
+    assert "No encontré" in body["assistant_message"]["content"]
 
 
 def test_passages_of_other_organizations_never_reach_the_prompt(
