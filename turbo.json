@@ -1,0 +1,13 @@
+{
+  "tasks": {
+    "dev": { "cache": false, "persistent": true, "env": ["API_URL"] },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": ["API_URL"]
+    },
+    "lint": {},
+    "typecheck": {},
+    "test": {}
+  }
+}

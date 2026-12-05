@@ -1,0 +1,13 @@
+import type { Metadata } from "next";
+import { ChatView } from "@/components/chat/chat-view";
+
+export const metadata: Metadata = { title: "Chat" };
+
+export default async function ConversationPage({
+  params,
+}: {
+  params: Promise<{ orgId: string; conversationId: string }>;
+}) {
+  const { orgId, conversationId } = await params;
+  return <ChatView orgId={orgId} conversationId={conversationId} />;
+}

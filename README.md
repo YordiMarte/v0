@@ -15,3 +15,13 @@ API health check: http://localhost:8000/api/health/
 ## Architecture decisions
 
 See [docs/decisions](docs/decisions).
+
+## Run locally
+
+    Copy-Item .env.example .env
+    Copy-Item apps/web/.env.example apps/web/.env.local
+    pnpm install
+    docker compose --profile worker up --build
+    pnpm dev
+
+API: http://localhost:8000/api/health/ · Web: http://localhost:3000
