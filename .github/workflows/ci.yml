@@ -49,6 +49,20 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: pytest
 
+      - name: Production settings pass Django's deploy checks
+        run: python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_PRODUCTION: "true"
+          DJANGO_SECRET_KEY: ci-only-not-a-secret-deploy-check-0123456789abcdefghijklmnop
+          DJANGO_ALLOWED_HOSTS: api.example.com
+
+  api-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The production image builds
+        run: docker build -f apps/api/Dockerfile.prod -t v0-api:ci apps/api
+
   web:
     runs-on: ubuntu-latest
 

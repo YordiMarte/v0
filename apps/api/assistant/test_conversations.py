@@ -211,3 +211,16 @@ def test_asking_is_rate_limited(
     assert ask(client, org_a, conversation).status_code == 201
     assert ask(client, org_a, conversation).status_code == 201
     assert ask(client, org_a, conversation).status_code == 429
+
+
+def test_the_assistant_can_be_switched_off(
+    auth_client, alice, org_a, conversation, knowledge, fake_llm, settings
+):
+    settings.ASSISTANT_ENABLED = False
+
+    response = ask(auth_client(alice), org_a, conversation)
+
+    assert response.status_code == 503
+    assert "not enabled" in response.json()["detail"]
+    assert fake_llm == []
+    assert conversation.messages.count() == 0

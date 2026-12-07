@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
 from rest_framework.pagination import PageNumberPagination
@@ -66,6 +67,12 @@ class MessageCreateView(OrganizationScopedMixin, APIView):
 
         serializer = AskSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
+        if not settings.ASSISTANT_ENABLED:
+            return Response(
+                {"detail": "The assistant is not enabled."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         try:
             user_message, assistant_message = answer_question(

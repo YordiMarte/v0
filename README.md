@@ -25,3 +25,18 @@ See [docs/decisions](docs/decisions).
     pnpm dev
 
 API: http://localhost:8000/api/health/ · Web: http://localhost:3000
+
+![CI](https://github.com/YordiMarte/v0/actions/workflows/ci.yml/badge.svg)
+
+## Status
+
+- **Complete locally**: registration, organizations, document upload and
+  processing, retrieval with cited sources, confirmed actions, web app.
+- **Online preview** (no assistant, no document processing): <your-vercel-url>
+- **Demo video**: <your-link>
+
+## Known limits
+
+See the decision records in [docs/decisions](docs/decisions). Main ones: the
+local model is small, retrieval is evaluated on a tiny fictional set, and the
+free hosting tier cannot run the model or the worker.

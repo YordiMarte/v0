@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -9,6 +10,10 @@ env = environ.Env(DJANGO_DEBUG=(bool, False))
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DJANGO_DEBUG")
+PRODUCTION = env.bool("DJANGO_PRODUCTION", default=False)
+if PRODUCTION and DEBUG:
+    raise ImproperlyConfigured("DJANGO_DEBUG must be false in production.")
+
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 INSTALLED_APPS = [
@@ -38,6 +43,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -74,6 +80,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -122,7 +129,7 @@ else:
 
 STORAGES = {
     "default": {"BACKEND": DEFAULT_FILE_BACKEND},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
@@ -162,3 +169,35 @@ RAG_HISTORY_MESSAGES = env.int("RAG_HISTORY_MESSAGES", default=4)
 ASSISTANT_TOOLS_ENABLED = env.bool("ASSISTANT_TOOLS_ENABLED", default=True)
 # A proposed action that is not confirmed within this time can no longer run.
 ACTION_TTL_MINUTES = env.int("ACTION_TTL_MINUTES", default=15)
+
+# --- Assistant switch -------------------------------------------------------
+# Lets a constrained deployment (no model, no worker) refuse questions cleanly.
+ASSISTANT_ENABLED = env.bool("ASSISTANT_ENABLED", default=True)
+
+# --- Production hardening ---------------------------------------------------
+CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
+# The platform's health probe is plain HTTP and must not be redirected.
+SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]
+
+if PRODUCTION:
+    # Behind the platform's TLS-terminating proxy, which sets this header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Start low; raise it once HTTPS is confirmed to work everywhere.
+    SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=3600)
+    # Deliberate: no subdomain scope and no browser preload list.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+if not DEBUG:
+    # Without this, a 500 error is not printed anywhere.
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {
+            "handlers": ["console"],
+            "level": env("DJANGO_LOG_LEVEL", default="INFO"),
+        },
+    }

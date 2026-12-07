@@ -5,7 +5,7 @@ import { Download, LoaderCircle, RotateCcw, Trash2, Upload } from "lucide-react"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MAX_UPLOAD_BYTES } from "@/lib/config";
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/config";
 import { describeError } from "@/lib/errors";
 import { formatBytes, formatDate } from "@/lib/format";
 import {
@@ -31,7 +31,7 @@ function UploadForm({ orgId }: { orgId: string }) {
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError("The file is larger than 10 MB.");
+      setError(`The file is larger than ${MAX_UPLOAD_MB} MB.`);
       return;
     }
 
@@ -61,7 +61,9 @@ function UploadForm({ orgId }: { orgId: string }) {
         )}
         Upload
       </Button>
-      <p className="basis-full text-xs text-muted-foreground">PDF, TXT or Markdown, up to 10 MB.</p>
+      <p className="basis-full text-xs text-muted-foreground">
+        PDF, TXT or Markdown, up to {MAX_UPLOAD_MB} MB.
+      </p>
       {error && (
         <p role="alert" className="basis-full text-sm text-destructive">
           {error}
