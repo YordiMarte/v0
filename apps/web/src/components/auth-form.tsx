@@ -1,5 +1,9 @@
 "use client";
 
+import Image from "next/image";
+import Logo from "@/image/v0.png";
+
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -45,7 +49,7 @@ function BrandMark() {
       aria-hidden
       className="grid size-20 place-items-center rounded-full border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent"
     >
-      <span className="font-mono text-2xl font-bold tracking-tighter">{APP_NAME}</span>
+      <Image src={Logo} alt={APP_NAME} className="size-12" />
     </div>
   );
 }
