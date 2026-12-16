@@ -45,11 +45,8 @@ const inputClass =
 
 function BrandMark() {
   return (
-    <div
-      aria-hidden
-      className="grid size-20 place-items-center rounded-full border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent"
-    >
-      <Image src={Logo} alt={APP_NAME} className="size-12" />
+    <div className="relative size-20 overflow-hidden rounded-full border border-white/10">
+      <Image src={Logo} alt="" fill priority sizes="80px" className="object-cover" />
     </div>
   );
 }
