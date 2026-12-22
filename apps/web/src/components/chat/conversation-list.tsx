@@ -2,28 +2,23 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errors";
-import {
-  useConversations,
-  useCreateConversation,
-  useDeleteConversation,
-} from "@/lib/queries";
+import { useConversations, useDeleteConversation } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-export function ConversationList({ orgId }: { orgId: string }) {
+export function ConversationList({
+  orgId,
+  onNavigate,
+}: {
+  orgId: string;
+  onNavigate?: () => void;
+}) {
   const router = useRouter();
   const params = useParams<{ conversationId?: string }>();
   const conversations = useConversations(orgId);
-  const create = useCreateConversation(orgId);
   const remove = useDeleteConversation(orgId);
-
-  function startNew() {
-    create.mutate(undefined, {
-      onSuccess: (created) => router.push(`/w/${orgId}/chat/${created.id}`),
-    });
-  }
 
   function removeConversation(id: string) {
     if (!window.confirm("Delete this conversation?")) return;
@@ -34,64 +29,62 @@ export function ConversationList({ orgId }: { orgId: string }) {
     });
   }
 
+  if (conversations.isPending) {
+    return <p className="px-2 text-xs text-muted-foreground">Loading…</p>;
+  }
+  if (conversations.isError) {
+    return (
+      <p role="alert" className="px-2 text-xs text-destructive">
+        {describeError(conversations.error)}
+      </p>
+    );
+  }
+
+  const items = conversations.data.results;
+  if (items.length === 0) {
+    return <p className="px-2 text-xs text-muted-foreground">No conversations yet.</p>;
+  }
+
   return (
-    <div className="space-y-3 p-3">
-      <Button onClick={startNew} disabled={create.isPending} className="w-full">
-        {create.isPending ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden />
-        ) : (
-          <Plus className="size-4" aria-hidden />
-        )}
-        New chat
-      </Button>
-
-      {create.isError && (
-        <p role="alert" className="text-xs text-destructive">
-          {describeError(create.error)}
-        </p>
-      )}
-      {conversations.isPending && <p className="text-xs text-muted-foreground">Loading…</p>}
-      {conversations.isError && (
-        <p role="alert" className="text-xs text-destructive">
-          {describeError(conversations.error)}
-        </p>
-      )}
-
-      <ul className="space-y-1">
-        {conversations.data?.results.map((conversation) => {
+    <>
+      <ul className="space-y-0.5">
+        {items.map((conversation) => {
           const active = params.conversationId === conversation.id;
+          const title = conversation.title || "New conversation";
           return (
-            <li key={conversation.id} className="flex items-center gap-1">
+            <li key={conversation.id} className="group relative">
               <Link
                 href={`/w/${orgId}/chat/${conversation.id}`}
+                onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "min-w-0 flex-1 truncate rounded-md px-3 py-2 text-sm transition-colors",
+                  "block truncate rounded-lg py-2 pr-9 pl-3 text-sm transition-colors",
                   active
                     ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                 )}
               >
-                {conversation.title || "New conversation"}
+                {title}
               </Link>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0"
-                aria-label={`Delete ${conversation.title || "conversation"}`}
+                aria-label={`Delete ${title}`}
                 disabled={remove.isPending}
                 onClick={() => removeConversation(conversation.id)}
+                className="absolute top-1/2 right-1 size-7 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
               >
-                <Trash2 className="size-3.5" />
+                <Trash2 className="size-3.5" aria-hidden />
               </Button>
             </li>
           );
         })}
       </ul>
-
-      {conversations.data?.results.length === 0 && (
-        <p className="text-xs text-muted-foreground">No conversations yet.</p>
+      {remove.isError && (
+        <p role="alert" className="mt-2 px-2 text-xs text-destructive">
+          {describeError(remove.error)}
+        </p>
       )}
-    </div>
+    </>
   );
 }

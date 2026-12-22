@@ -9,5 +9,5 @@ export default async function ConversationPage({
   params: Promise<{ orgId: string; conversationId: string }>;
 }) {
   const { orgId, conversationId } = await params;
-  return <ChatView orgId={orgId} conversationId={conversationId} />;
+  return <ChatView key={conversationId} orgId={orgId} conversationId={conversationId} />;
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { useRef } from "react";
 import type {
   AskResponse,
   ConversationDetail,
@@ -11,6 +12,7 @@ import type {
   Paginated,
   Role,
   Ticket,
+
 } from "@/lib/types";
 
 export const keys = {
@@ -159,4 +161,30 @@ export function useTickets(orgId: string) {
     queryKey: keys.tickets(orgId),
     queryFn: () => api<Paginated<Ticket>>(`organizations/${orgId}/tickets`),
   });
+}
+
+/** Creates a conversation (once) and asks the first question in it. */
+export function useStartChat(orgId: string) {
+  // Kept across retries: a failed first question must not create a second conversation.
+  const conversationId = useRef<string | null>(null);
+
+  return useInvalidatingMutation(
+    async (question: string) => {
+      if (!conversationId.current) {
+        const created = await api<ConversationSummary>(
+          `organizations/${orgId}/conversations`,
+          { method: "POST", json: {} },
+        );
+        conversationId.current = created.id;
+      }
+
+      const id = conversationId.current;
+      await api<AskResponse>(`organizations/${orgId}/conversations/${id}/messages`, {
+        method: "POST",
+        json: { question },
+      });
+      return id;
+    },
+    [keys.conversations(orgId)],
+  );
 }

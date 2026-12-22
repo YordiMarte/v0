@@ -6,5 +6,5 @@ export default async function OrganizationHome({
   params: Promise<{ orgId: string }>;
 }) {
   const { orgId } = await params;
-  redirect(`/w/${orgId}/documents`);
+  redirect(`/w/${orgId}/chat`);
 }

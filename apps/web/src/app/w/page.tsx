@@ -11,7 +11,7 @@ export default function WorkspacePage() {
   const firstOrganization = me.data?.memberships[0]?.organization.id;
 
   useEffect(() => {
-    if (firstOrganization) router.replace(`/w/${firstOrganization}/documents`);
+    if (firstOrganization) router.replace(`/w/${firstOrganization}/chat`);
   }, [firstOrganization, router]);
 
   let message = "Loading…";

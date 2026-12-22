@@ -1,19 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AppSidebar } from "@/components/app-sidebar";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/config";
 import { useMe } from "@/lib/queries";
-import { cn } from "@/lib/utils";
-
-const NAV = [
-  { segment: "documents", label: "Documents" },
-  { segment: "chat", label: "Chat" },
-  { segment: "tickets", label: "Tickets" },
-] as const;
 
 function CenteredMessage({ children }: { children: ReactNode }) {
   return (
@@ -26,8 +21,47 @@ function CenteredMessage({ children }: { children: ReactNode }) {
 export function AppShell({ orgId, children }: { orgId: string; children: ReactNode }) {
   const me = useMe();
   const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const menu = menuRef.current;
+    const focusable = menu?.querySelectorAll<HTMLElement>(
+      'a[href], button:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    );
+    focusable?.[0]?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !menu) return;
+
+      const items = menu.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      );
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      menuTriggerRef.current?.focus();
+    };
+  }, [menuOpen]);
 
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -51,10 +85,10 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
   }
 
   const { email, memberships } = me.data;
-  const current = memberships.find((membership) => membership.organization.id === orgId);
+  const isMember = memberships.some((membership) => membership.organization.id === orgId);
 
-  // The API already answers 404 for foreign organizations; this is just the friendly version.
-  if (!current) {
+  // The API already answers 404 for foreign organizations; this is the friendly version.
+  if (!isMember) {
     return (
       <CenteredMessage>
         <div className="space-y-3">
@@ -67,61 +101,60 @@ export function AppShell({ orgId, children }: { orgId: string; children: ReactNo
     );
   }
 
+  const sidebar = { orgId, email, memberships, onSignOut: signOut };
+
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur">
-        <Link href="/w" className="font-semibold">
-          {APP_NAME}
-        </Link>
+    <div className="flex h-dvh">
+      <aside className="hidden w-72 shrink-0 border-r bg-card/30 md:block">
+        <AppSidebar {...sidebar} />
+      </aside>
 
-        {memberships.length > 1 ? (
-          <select
-            aria-label="Organization"
-            value={orgId}
-            onChange={(event) => router.push(`/w/${event.target.value}/documents`)}
-            className="rounded-md border bg-background px-2 py-1 text-sm"
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4 md:hidden">
+          <Button
+            ref={menuTriggerRef}
+            variant="ghost"
+            size="icon"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
           >
-            {memberships.map((membership) => (
-              <option key={membership.organization.id} value={membership.organization.id}>
-                {membership.organization.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="hidden text-sm text-muted-foreground sm:inline">
-            {current.organization.name}
-          </span>
-        )}
+            {menuOpen ? (
+              <X className="size-5" aria-hidden />
+            ) : (
+              <Menu className="size-5" aria-hidden />
+            )}
+          </Button>
+          <Link href="/w" className="font-mono text-sm font-bold tracking-tighter">
+            {APP_NAME}
+          </Link>
+        </header>
 
-        <nav aria-label="Main" className="flex flex-1 items-center gap-1 overflow-x-auto">
-          {NAV.map((item) => {
-            const href = `/w/${orgId}/${item.segment}`;
-            const active = pathname.startsWith(href);
-            return (
-              <Link
-                key={item.segment}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm transition-colors",
-                  active
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+      </div>
 
-        <span className="hidden text-sm text-muted-foreground md:inline">{email}</span>
-        <Button variant="ghost" size="sm" onClick={signOut}>
-          Sign out
-        </Button>
-      </header>
-
-      <main>{children}</main>
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onClick={() => setMenuOpen(false)}
+          />
+          <aside
+            ref={menuRef}
+            id="mobile-navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            tabIndex={-1}
+            className="absolute inset-y-0 left-0 w-72 border-r bg-background shadow-2xl"
+          >
+            <AppSidebar {...sidebar} onNavigate={() => setMenuOpen(false)} />
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

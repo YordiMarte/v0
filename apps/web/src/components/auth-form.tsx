@@ -241,7 +241,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {copy.switchText}{" "}
           <Link
             href={copy.switchHref}
-            className="font-medium text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline"
+            className="font-medium text-white underline-offset-4 transition-colors hover:text-white/80 hover:underline"
           >
             {copy.switchLink}
           </Link>
