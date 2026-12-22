@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --destructive: #dc2626;
+  --background: #0b0814;
+  --foreground: #f5f1ff;
+  --card: #151020;
+  --primary: #a78bfa;
+  --primary-foreground: #160d27;
+  --secondary: #211832;
+  --secondary-foreground: #eee8ff;
+  --muted: #211832;
+  --muted-foreground: #b7accb;
+  --accent: #302047;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 }
 
@@ -32,23 +32,53 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --card: #171717;
-    --primary: #ededed;
-    --primary-foreground: #171717;
-    --secondary: #27272a;
-    --secondary-foreground: #fafafa;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --accent: #27272a;
-  }
-}
-
 body {
-  background: var(--background);
+  background-color: var(--background);
+  isolation: isolate;
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+.shader-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgb(124 58 237 / 22%), transparent 48%),
+    radial-gradient(ellipse at 82% 72%, rgb(168 85 247 / 18%), transparent 45%),
+    var(--background);
+}
+
+.shader-background__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shader-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(11 8 20 / 22%);
+}
+
+.shader-background__wireframe {
+  opacity: 0.6;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+input:autofill {
+  -webkit-text-fill-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--card) inset;
 }

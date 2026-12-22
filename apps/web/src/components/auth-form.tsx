@@ -14,8 +14,6 @@ import { Input } from "@/components/ui/input";
 import { APP_NAME } from "@/lib/config";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-//import { GridBackground } from "@/components/grid-background";
-import { AuthBackground } from "@/components/auth-background";
 
 type Mode = "login" | "register";
 
@@ -47,8 +45,8 @@ const inputClass =
 
 function BrandMark() {
   return (
-    <div className="relative size-20 overflow-hidden rounded-full border border-white/10">
-      <Image src={Logo} alt="" fill priority sizes="80px" className="object-cover" />
+    <div className="relative size-25 overflow-hidden rounded-full">
+      <Image src={Logo} alt="" fill priority sizes="210px" className="object-cover" />
     </div>
   );
 }
@@ -174,8 +172,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className="relative isolate grid min-h-screen place-items-center px-6 py-12">
-      <AuthBackground />
-      {/* <GridBackground /> */}
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <BrandMark />
         <h1 className="mt-8 text-3xl font-semibold tracking-tight">{copy.title}</h1>
@@ -240,7 +236,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {copy.switchText}{" "}
           <Link
             href={copy.switchHref}
-            className="font-medium text-blue-400 underline-offset-4 transition-colors hover:text-blue-300 hover:underline"
+            className="font-medium text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline"
           >
             {copy.switchLink}
           </Link>
