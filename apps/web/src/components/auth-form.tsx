@@ -226,7 +226,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
             </p>
           )}
 
-          <Button type="submit" disabled={pending} className="h-12 w-full rounded-lg text-base">
+          <Button
+            type="submit"
+            variant="light"
+            disabled={pending}
+            className="h-12 w-full rounded-lg text-base"
+          >
             {pending && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
             {pending ? copy.pending : copy.submit}
           </Button>
