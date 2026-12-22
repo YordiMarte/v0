@@ -15,6 +15,7 @@ import { APP_NAME } from "@/lib/config";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { GridBackground } from "@/components/grid-background";
+import { AuthBackground } from "@/components/auth-background";
 
 type Mode = "login" | "register";
 
@@ -173,6 +174,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <main className="relative isolate grid min-h-screen place-items-center px-6 py-12">
+      <AuthBackground />
       <GridBackground />
       <div className="flex w-full max-w-sm flex-col items-center text-center">
         <BrandMark />
