@@ -136,6 +136,18 @@ def test_without_passages_the_model_can_answer_without_sources(
     assert body["assistant_message"]["sources"] == []
 
 
+def test_general_question_does_not_send_action_tools(
+    auth_client, alice, org_a, conversation, knowledge, fake_llm
+):
+    fake_llm.reply = LLMReply(content="¡Hola! ¿En qué puedo ayudarte?")
+
+    response = ask(auth_client(alice), org_a, conversation, "hola")
+
+    assert response.status_code == 201
+    assert fake_llm.tools_seen == [None]
+    assert response.json()["assistant_message"]["content"] == "¡Hola! ¿En qué puedo ayudarte?"
+
+
 def test_passages_of_other_organizations_never_reach_the_prompt(
     auth_client, alice, org_a, org_b, conversation, knowledge, ready_document, make_chunk, fake_llm
 ):

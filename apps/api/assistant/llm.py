@@ -1,4 +1,5 @@
 import logging
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -9,6 +10,7 @@ from openai import BadRequestError, OpenAI, OpenAIError, RateLimitError
 from assistant.errors import AssistantUnavailable
 
 logger = logging.getLogger(__name__)
+_TOOL_SCHEMA_TEXT = re.compile(r'"type"\s*:\s*"function".*"parameters"\s*:', re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,10 @@ def generate(messages: list[dict[str, str]], tools: list[dict] | None = None) ->
 
     message = response.choices[0].message
     content = (message.content or "").strip()
+    if tools and _TOOL_SCHEMA_TEXT.search(content):
+        logger.warning("The model returned tool schema as text; retrying without tools")
+        return generate(messages)
+
     tool_calls = tuple(
         ToolCall(name=call.function.name, arguments=call.function.arguments or "")
         for call in (message.tool_calls or [])

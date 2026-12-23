@@ -31,6 +31,7 @@ def test_a_model_without_tool_support_still_answers(monkeypatch):
 
 
 def test_an_exhausted_openai_credit_balance_has_an_actionable_error(monkeypatch):
+    monkeypatch.setattr("assistant.llm.settings.LLM_PROVIDER", "openai")
     request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
     body = {
         "error": {
@@ -53,3 +54,32 @@ def test_an_exhausted_openai_credit_balance_has_an_actionable_error(monkeypatch)
 
     with pytest.raises(AssistantUnavailable, match="no remaining credits"):
         llm.generate([{"role": "user", "content": "hi"}])
+
+
+def test_tool_schema_returned_as_text_is_retried_without_tools(monkeypatch):
+    responses = iter(
+        [
+            '{"type":"function","function":{"name":"create_ticket","parameters":{}}}',
+            "¡Hola! ¿En qué puedo ayudarte?",
+        ]
+    )
+    calls = []
+
+    class Completions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            message = SimpleNamespace(content=next(responses), tool_calls=None)
+            return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+    monkeypatch.setattr(llm, "_client", lambda: client)
+
+    reply = llm.generate(
+        [{"role": "user", "content": "hola"}],
+        tools=[{"type": "function", "function": {"name": "create_ticket"}}],
+    )
+
+    assert reply.content == "¡Hola! ¿En qué puedo ayudarte?"
+    assert len(calls) == 2
+    assert "tools" in calls[0]
+    assert "tools" not in calls[1]

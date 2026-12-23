@@ -21,6 +21,12 @@ NO_ANSWER = (
 
 _CITATION = re.compile(r"\[(\d+)\]")
 EXCERPT_CHARS = 300
+_ACTION_REQUEST = re.compile(
+    r"\b(?:create|make|open|add|file|submit)\b.{0,30}\b(?:tickets?|tasks?)\b"
+    r"|\b(?:crea|crear|abre|abrir|agrega|agregar|añade|anade|registra|registrar|"
+    r"haz|hacer|genera|generar)\b.{0,30}\b(?:tickets?|tareas?)\b",
+    re.IGNORECASE,
+)
 
 
 def build_sources(passages: list[Retrieved], answer: str) -> list[dict]:
@@ -64,7 +70,11 @@ def answer_question(*, conversation: Conversation, question: str) -> tuple[Messa
 
     recent = conversation.messages.order_by("-id")[: settings.RAG_HISTORY_MESSAGES]
     history = list(recent)[::-1]
-    tools = tool_definitions() if settings.ASSISTANT_TOOLS_ENABLED else None
+    tools = (
+        tool_definitions()
+        if settings.ASSISTANT_TOOLS_ENABLED and _ACTION_REQUEST.search(question)
+        else None
+    )
 
     reply = _reply_for(question, passages, history, tools)
 
