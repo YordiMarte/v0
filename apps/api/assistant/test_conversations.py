@@ -1,5 +1,6 @@
 import pytest
 
+from assistant.errors import AssistantUnavailable
 from assistant.llm import LLMReply
 from assistant.models import Conversation, Message
 from ingestion.errors import IngestionError
@@ -108,20 +109,22 @@ def test_only_existing_citations_are_marked_as_cited(
     assert [(s["ref"], s["cited"]) for s in sources] == [(1, True), (2, False)]
 
 
-def test_without_passages_and_without_tools_the_model_is_not_called(
+def test_without_passages_and_without_tools_general_messages_get_an_answer(
     auth_client, alice, org_a, conversation, fake_llm, set_question_vector, settings
 ):
     settings.ASSISTANT_TOOLS_ENABLED = False
     set_question_vector(1.0)  # no chunks exist
+    fake_llm.reply = LLMReply(content="Hello! How can I help?")
 
-    body = ask(auth_client(alice), org_a, conversation).json()
+    body = ask(auth_client(alice), org_a, conversation, "Hello").json()
 
-    assert fake_llm == []
-    assert "No encontré" in body["assistant_message"]["content"]
+    assert len(fake_llm) == 1
+    assert body["assistant_message"]["content"] == "Hello! How can I help?"
     assert body["assistant_message"]["sources"] == []
+    assert "Answer general questions" in fake_llm[0][0]["content"]
 
 
-def test_without_passages_the_model_text_is_discarded(
+def test_without_passages_the_model_can_answer_without_sources(
     auth_client, alice, org_a, conversation, fake_llm, set_question_vector
 ):
     set_question_vector(1.0)
@@ -129,8 +132,8 @@ def test_without_passages_the_model_text_is_discarded(
 
     body = ask(auth_client(alice), org_a, conversation).json()
 
-    assert "Paris" not in body["assistant_message"]["content"]
-    assert "No encontré" in body["assistant_message"]["content"]
+    assert body["assistant_message"]["content"] == "The capital of France is Paris."
+    assert body["assistant_message"]["sources"] == []
 
 
 def test_passages_of_other_organizations_never_reach_the_prompt(
@@ -174,6 +177,22 @@ def test_model_failure_returns_503_and_saves_nothing(
 
     assert response.status_code == 503
     assert conversation.messages.count() == 0
+
+
+def test_actionable_provider_error_is_returned_to_the_client(
+    auth_client, alice, org_a, conversation, monkeypatch
+):
+    detail = "The OpenAI API account has no remaining credits."
+
+    def exhausted_provider(**kwargs):
+        raise AssistantUnavailable(detail)
+
+    monkeypatch.setattr("assistant.views.answer_question", exhausted_provider)
+
+    response = ask(auth_client(alice), org_a, conversation)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == detail
 
 
 def test_embedding_failure_returns_503(auth_client, alice, org_a, conversation, monkeypatch):

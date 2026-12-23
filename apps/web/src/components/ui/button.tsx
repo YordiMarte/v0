@@ -2,7 +2,7 @@ import { cloneElement, forwardRef, isValidElement, type ButtonHTMLAttributes, ty
 import { cn } from "@/lib/utils";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "default" | "outline" | "ghost" | "light";
+  variant?: "default" | "secondary" | "outline" | "ghost" | "light";
   size?: "default" | "sm" | "icon";
   asChild?: boolean;
 };
@@ -13,6 +13,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const variants = {
     default: "bg-primary text-primary-foreground hover:bg-primary/90",
+    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
     outline: "border bg-background hover:bg-accent hover:text-foreground",
     ghost: "hover:bg-accent hover:text-foreground",
     light: "bg-white text-[#0b0814] hover:bg-white/90",

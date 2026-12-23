@@ -61,8 +61,8 @@ export function ChatView({
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
           {messages.length === 0 && !pendingQuestion && (
             <p className="pt-10 text-center text-sm text-muted-foreground">
-              Ask a question about your documents, or ask for an action such as creating a
-              ticket.
+              Ask about your company documents, ask a general question, or request an action
+              such as creating a ticket.
             </p>
           )}
 
@@ -84,7 +84,7 @@ export function ChatView({
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                Thinking… a local model can take a while.
+                Thinking… The local model may take a minute or more.
               </div>
             </>
           )}

@@ -5,11 +5,13 @@ import { cn } from "@/lib/utils";
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
-    <details className="mt-3 text-xs text-muted-foreground">
-      <summary className="cursor-pointer select-none">Sources ({sources.length})</summary>
+    <details className="mt-4 border-t border-white/10 pt-3 text-xs text-zinc-400">
+      <summary className="cursor-pointer select-none text-zinc-300">
+        Sources ({sources.length})
+      </summary>
       <ol className="mt-2 space-y-2">
         {sources.map((source) => (
-          <li key={source.ref} className="rounded-md border p-2">
+          <li key={source.ref} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
             <p className="font-medium text-foreground">
               [{source.ref}] {source.document_name}
               {source.cited && (
@@ -18,7 +20,7 @@ function Sources({ sources }: { sources: Source[] }) {
                 </Badge>
               )}
             </p>
-            <p className="mt-1 whitespace-pre-wrap">{source.excerpt}</p>
+            <p className="mt-1 whitespace-pre-wrap text-zinc-400">{source.excerpt}</p>
           </li>
         ))}
       </ol>
@@ -41,8 +43,10 @@ export function MessageItem({
     <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-3 text-sm",
-          isUser ? "bg-primary text-primary-foreground" : "border bg-card",
+          "min-w-0 text-sm",
+          isUser
+            ? "max-w-[85%] rounded-2xl bg-primary px-4 py-3 text-primary-foreground"
+            : "w-full max-w-3xl text-foreground",
         )}
       >
         {/* Always rendered as text: the content comes from a model and from documents. */}

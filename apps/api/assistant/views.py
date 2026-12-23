@@ -78,9 +78,9 @@ class MessageCreateView(OrganizationScopedMixin, APIView):
             user_message, assistant_message = answer_question(
                 conversation=conversation, question=serializer.validated_data["question"]
             )
-        except AssistantUnavailable:
+        except AssistantUnavailable as exc:
             return Response(
-                {"detail": "The assistant is temporarily unavailable. Please try again later."},
+                {"detail": exc.detail},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 

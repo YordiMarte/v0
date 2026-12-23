@@ -153,10 +153,10 @@ INGEST_STALE_MINUTES = env.int("INGEST_STALE_MINUTES", default=15)
 # --- Assistant (RAG answers) ------------------------------------------------
 # "ollama" talks to a local Ollama server; "openai" calls the OpenAI API.
 LLM_PROVIDER = env("LLM_PROVIDER", default="ollama")
-LLM_MODEL = env("LLM_MODEL", default="llama3.2:3b" if LLM_PROVIDER == "ollama" else "")
+LLM_MODEL = env("LLM_MODEL", default="llama3.2:1b" if LLM_PROVIDER == "ollama" else "")
 LLM_BASE_URL = env("LLM_BASE_URL", default="http://ollama:11434/v1")
 # A small model on CPU can take a while to answer.
-LLM_TIMEOUT_SECONDS = env.float("LLM_TIMEOUT_SECONDS", default=120.0)
+LLM_TIMEOUT_SECONDS = env.float("LLM_TIMEOUT_SECONDS", default=600.0)
 LLM_MAX_TOKENS = env.int("LLM_MAX_TOKENS", default=300)
 
 RAG_TOP_K = env.int("RAG_TOP_K", default=5)

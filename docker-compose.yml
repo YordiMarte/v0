@@ -20,8 +20,15 @@ services:
       # Longer context so passages and history are not silently cut. If your
       # Ollama version does not know this variable it is simply ignored.
       OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_KEEP_ALIVE: "24h"
     volumes:
       - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 
   api:
     build: ./apps/api
@@ -35,6 +42,8 @@ services:
       - models:/models
     depends_on:
       db:
+        condition: service_healthy
+      ollama:
         condition: service_healthy
 
   worker:

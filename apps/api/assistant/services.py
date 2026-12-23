@@ -9,7 +9,7 @@ from assistant import llm
 from assistant.errors import AssistantUnavailable
 from assistant.llm import LLMReply
 from assistant.models import Action, Conversation, Message
-from assistant.prompts import build_action_messages, build_messages
+from assistant.prompts import build_messages
 from assistant.retrieval import Retrieved, retrieve
 from assistant.tools import ToolError, prepare, tool_definitions
 from ingestion.errors import IngestionError
@@ -45,20 +45,13 @@ def build_sources(passages: list[Retrieved], answer: str) -> list[dict]:
 
 
 def _reply_for(question: str, passages: list[Retrieved], history: list[Message], tools):
-    if passages:
-        return llm.generate(
-            build_messages(question=question, passages=passages, history=history), tools=tools
-        )
-    if tools:
-        # Nothing relevant to assert, but the user may be asking for an action.
-        reply = llm.generate(build_action_messages(question=question, history=history), tools=tools)
-        # Without passages, any text the model writes is discarded.
-        return reply if reply.tool_calls else LLMReply(content=NO_ANSWER)
-    return LLMReply(content=NO_ANSWER)
+    return llm.generate(
+        build_messages(question=question, passages=passages, history=history), tools=tools
+    )
 
 
 def answer_question(*, conversation: Conversation, question: str) -> tuple[Message, Message]:
-    """Answer a question from the organization's documents and save the exchange.
+    """Answer a chat message using documents when relevant, and save the exchange.
 
     The model may propose an action, which is saved as "proposed" and does
     nothing until a person confirms it. Nothing is saved when the assistant

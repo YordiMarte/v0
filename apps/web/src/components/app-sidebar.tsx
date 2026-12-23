@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FileText, LogOut, MessageSquare, Plus, Ticket } from "lucide-react";
 import { ConversationList } from "@/components/chat/conversation-list";
 import { Button } from "@/components/ui/button";
+import Logo from "@/image/v0.png";
 import { APP_NAME } from "@/lib/config";
 import type { Membership } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -27,7 +29,6 @@ type Props = {
 export function AppSidebar({ orgId, email, memberships, onSignOut, onNavigate }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const current = memberships.find((membership) => membership.organization.id === orgId);
 
   return (
     <div className="flex h-full flex-col">
@@ -36,12 +37,19 @@ export function AppSidebar({ orgId, email, memberships, onSignOut, onNavigate }:
           <Link
             href="/w"
             onClick={onNavigate}
-            className="font-mono text-sm font-bold tracking-tighter"
+            aria-label={APP_NAME}
+            className="shrink-0"
           >
-            {APP_NAME}
+            <Image
+              src={Logo}
+              alt={APP_NAME}
+              width={28}
+              height={28}
+              className="size-7 object-contain"
+            />
           </Link>
 
-          {memberships.length > 1 ? (
+          {memberships.length > 1 && (
             <select
               aria-label="Organization"
               value={orgId}
@@ -54,10 +62,6 @@ export function AppSidebar({ orgId, email, memberships, onSignOut, onNavigate }:
                 </option>
               ))}
             </select>
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-              {current?.organization.name}
-            </span>
           )}
         </div>
 

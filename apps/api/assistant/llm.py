@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from openai import BadRequestError, OpenAI, OpenAIError
+from openai import BadRequestError, OpenAI, OpenAIError, RateLimitError
 
 from assistant.errors import AssistantUnavailable
 
@@ -66,6 +66,18 @@ def generate(messages: list[dict[str, str]], tools: list[dict] | None = None) ->
         raise AssistantUnavailable from exc
     except OpenAIError as exc:
         logger.warning("LLM request failed: %s", exc)
+        error_body = exc.body
+        error_data = error_body.get("error", error_body) if isinstance(error_body, dict) else {}
+        error_code = error_data.get("code", exc.code) if isinstance(error_data, dict) else exc.code
+        if (
+            settings.LLM_PROVIDER == "openai"
+            and isinstance(exc, RateLimitError)
+            and error_code in {"insufficient_quota", "credit_balance_exhausted"}
+        ):
+            raise AssistantUnavailable(
+                "The OpenAI API account has no remaining credits. Add credits in billing "
+                "settings and try again."
+            ) from exc
         raise AssistantUnavailable from exc
 
     if not response.choices:

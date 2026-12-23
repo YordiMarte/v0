@@ -57,7 +57,7 @@ export function Composer({
       }}
       aria-busy={pending}
       className={cn(
-        "rounded-2xl border border-white/10 bg-card shadow-lg transition-colors focus-within:border-white/25",
+        "rounded-2xl border border-white/10 bg-[#100d19]/90 shadow-2xl shadow-black/30 backdrop-blur-xl transition-all focus-within:border-violet-300/35 focus-within:shadow-violet-950/25",
         className,
       )}
     >
@@ -75,7 +75,7 @@ export function Composer({
         className="block max-h-[200px] w-full resize-none bg-transparent px-4 pt-4 text-base outline-none placeholder:text-muted-foreground disabled:opacity-60"
       />
 
-      <div className="flex items-center justify-between gap-2 px-3 pb-3">
+      <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] px-3 pt-2 pb-3">
         <Link
           href={`/w/${orgId}/documents`}
           aria-label="Add documents"

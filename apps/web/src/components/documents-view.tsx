@@ -45,7 +45,10 @@ function UploadForm({ orgId }: { orgId: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-3">
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-card/75 p-4 backdrop-blur-sm sm:p-5"
+    >
       <Input
         type="file"
         name="file"
@@ -98,7 +101,7 @@ function DocumentRow({ orgId, document }: { orgId: string; document: DocumentIte
   const error = remove.error ?? reprocess.error;
 
   return (
-    <li className="rounded-lg border p-4">
+    <li className="rounded-xl border border-white/10 bg-card/75 p-4 backdrop-blur-sm transition-colors hover:border-white/20">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{document.original_name}</p>
@@ -162,9 +165,9 @@ export function DocumentsView({ orgId }: { orgId: string }) {
   const documents = useDocuments(orgId);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:py-10">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Documents</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Documents</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           The assistant answers using only these documents.
         </p>
@@ -180,7 +183,7 @@ export function DocumentsView({ orgId }: { orgId: string }) {
       )}
 
       {documents.data && documents.data.results.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="rounded-xl border border-white/10 bg-card/75 p-5 text-sm text-muted-foreground backdrop-blur-sm">
           No documents yet. Upload one to start asking questions.
         </p>
       )}

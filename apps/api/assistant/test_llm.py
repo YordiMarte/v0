@@ -1,9 +1,11 @@
 from types import SimpleNamespace
 
 import httpx
-from openai import BadRequestError
+import pytest
+from openai import BadRequestError, RateLimitError
 
 from assistant import llm
+from assistant.errors import AssistantUnavailable
 
 
 def test_a_model_without_tool_support_still_answers(monkeypatch):
@@ -26,3 +28,28 @@ def test_a_model_without_tool_support_still_answers(monkeypatch):
 
     assert reply.content == "Plain answer"
     assert reply.tool_calls == ()
+
+
+def test_an_exhausted_openai_credit_balance_has_an_actionable_error(monkeypatch):
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    body = {
+        "error": {
+            "message": "You have no credits remaining",
+            "code": "credit_balance_exhausted",
+        }
+    }
+    error = RateLimitError(
+        "You have no credits remaining",
+        response=httpx.Response(429, request=request, json=body),
+        body=body,
+    )
+
+    class Completions:
+        def create(self, **kwargs):
+            raise error
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+    monkeypatch.setattr(llm, "_client", lambda: client)
+
+    with pytest.raises(AssistantUnavailable, match="no remaining credits"):
+        llm.generate([{"role": "user", "content": "hi"}])
