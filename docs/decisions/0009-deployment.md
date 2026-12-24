@@ -39,3 +39,7 @@ a background worker, but it can run the stateless parts.
 - Real production needs a host that does not sleep, a worker, object storage
   and a model (hosted API or a machine that can run one). That means paid
   infrastructure.
+- If deploying `apps/api` as a Vercel Django service, keep a `requirements.txt`
+  in that service root so Vercel installs the production dependencies. Configure
+  `DJANGO_SECRET_KEY` and a hosted PostgreSQL `DATABASE_URL` in Vercel before
+  building; the local Docker hostname `db` is not reachable from Vercel.
