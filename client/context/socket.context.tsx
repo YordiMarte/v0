@@ -30,7 +30,21 @@ const socket = io(SOCKET_URL, {
   transports: ['websocket', 'polling'],
 });
 
-const aesKey = Buffer.from(process.env.NEXT_PUBLIC_AES_KEY_STRING as string, 'hex');
+const aesKeyString = process.env.NEXT_PUBLIC_AES_KEY_STRING;
+
+if (!aesKeyString) {
+  throw new Error(
+    'Missing NEXT_PUBLIC_AES_KEY_STRING. Set it in client/.env.local and restart the client.'
+  );
+}
+
+if (!/^[\da-f]{64}$/i.test(aesKeyString)) {
+  throw new Error(
+    'NEXT_PUBLIC_AES_KEY_STRING must be exactly 64 hexadecimal characters (32 bytes).'
+  );
+}
+
+const aesKey = Buffer.from(aesKeyString, 'hex');
 
 const SocketContext = createContext<Context>({
   socket,
