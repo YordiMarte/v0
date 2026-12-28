@@ -1,4 +1,4 @@
-name: ChatApplication CI
+name: v0
 
 on:
   push:
